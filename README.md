@@ -1,63 +1,97 @@
 # AutoMed
 
-AutoMed es una aplicación web de telemedicina para la gestión de pacientes, profesionales sanitarios, citas médicas, planes de medicación, hábitos de salud, teleconsultas, informes médicos firmados y auditoría de accesos.
+AutoMed is a telemedicine web application for managing patients, healthcare professionals, medical appointments, medication plans, health habits, teleconsultations, signed medical reports, and access auditing.
 
-La aplicación está separada en dos partes:
+The application is split into two parts:
 
-- `backend`: API REST con Node.js, Express, TypeScript, MySQL, JWT y Socket.IO.
-- `frontend`: aplicación Angular con módulos para pacientes, profesionales y administración.
+- `backend`: REST API built with Node.js, Express, TypeScript, MySQL, JWT, and Socket.IO.
+- `frontend`: Angular application with patient, professional, and administration modules.
 
-## Funcionalidades
+## Features
 
-- Autenticación con roles: `PACIENTE`, `DOCTOR` y `ADMIN`.
-- Calendario de citas médicas y medicación.
-- Registro y seguimiento de hábitos de salud.
-- Evolución del paciente con visualización de datos clínicos.
-- Teleconsulta con mensajería en tiempo real.
-- Gestión de informes médicos, firma digital y descarga de PDF.
-- Módulo profesional para seguimiento de pacientes.
-- Módulo administrador con pacientes, catálogo y control de logs.
-- Auditoría de accesos a informes médicos.
+- Role-based authentication: `PACIENTE`, `DOCTOR`, and `ADMIN`.
+- Calendar for medical appointments and medication.
+- Health habit logging and tracking.
+- Patient progress tracking with clinical data visualization.
+- Teleconsultations with real-time messaging.
+- Medical report management, digital signatures, and PDF downloads.
+- Professional module for patient follow-up.
+- Administration module for patients, catalogs, and log monitoring.
+- Medical report access auditing.
 
-## Requisitos
+## Screenshots
 
-- Node.js 20 LTS recomendado.
+Selected frames from the [application demo](demo/AutoMed_demo.mp4). The application interface is in Spanish.
+
+### Home page
+
+Public landing page with entry points for patients and healthcare professionals.
+
+![AutoMed home page](demo/screenshots/home.png)
+
+### Health habit tracking
+
+Weekly sleep, exercise, nutrition, and stress charts in the patient area.
+
+![Weekly health habit charts](demo/screenshots/health-habits.png)
+
+### Teleconsultations
+
+Professional view of a conversation, with message history and a PDF summary action.
+
+![Teleconsultation conversation in the professional area](demo/screenshots/teleconsultation.png)
+
+### Medical reports
+
+Report filtering, draft and signed statuses, PDF downloads, and access to audit records.
+
+![Medical report management](demo/screenshots/medical-reports.png)
+
+### Access auditing
+
+Administrator view of report actions, users, and timestamps.
+
+![Report access audit log](demo/screenshots/audit-logs.png)
+
+## Requirements
+
+- Node.js 20 LTS recommended.
 - npm.
 - MySQL 8.
-- Angular CLI, opcional para trabajar con comandos globales.
+- Angular CLI, optional for running global commands.
 
-El proyecto puede compilar con otras versiones recientes de Node, aunque Node impar puede mostrar avisos por no ser LTS.
+The project may also build with other recent Node versions, although odd-numbered releases may display warnings because they are not LTS releases.
 
-## Estructura
+## Structure
 
 ```text
 autoMed/
-├── backend/                 API Express + TypeScript
-├── frontend/                Aplicación Angular
+├── backend/                 Express + TypeScript API
+├── frontend/                Angular application
 ├── bd/
-│   ├── structure/           Script base de base de datos
-│   └── data/                Migraciones incrementales
-├── storage/                 Ficheros generados: reportes y firmas
-├── init.sh                  Instalación inicial de dependencias
+│   ├── structure/           Base database script
+│   └── data/                Incremental migrations
+├── storage/                 Generated files: reports and signatures
+├── init.sh                  Initial dependency installation
 └── README.md
 ```
 
-## Instalación rápida
+## Quick start
 
-Desde la raíz del proyecto:
+From the project root:
 
 ```bash
 chmod +x init.sh
 ./init.sh
 ```
 
-El script instala dependencias de backend y frontend y crea los `.env` desde los ejemplos.
+The script installs backend and frontend dependencies and creates the `.env` files from the examples.
 
-## Configuración
+## Configuration
 
 ### Backend
 
-Edita `backend/.env`:
+Edit `backend/.env`:
 
 ```env
 NODE_ENV=development
@@ -69,7 +103,7 @@ DB_USER=root
 DB_PASSWORD=
 DB_NAME=telemedicina_tfg
 
-JWT_SECRET=cambia_este_valor
+JWT_SECRET=change_this_value
 JWT_EXPIRY=7d
 
 CORS_ORIGIN=http://localhost:4200
@@ -77,7 +111,7 @@ CORS_ORIGIN=http://localhost:4200
 
 ### Frontend
 
-Edita `frontend/.env` si necesitas cambiar la URL de la API:
+Edit `frontend/.env` if you need to change the API URL:
 
 ```env
 NG_APP_API_URL=http://localhost:3000/api
@@ -85,26 +119,26 @@ NG_APP_ENV=development
 NG_APP_LOG_LEVEL=debug
 ```
 
-## Base de datos
+## Database
 
-### Crear la base desde cero
+### Create the database from scratch
 
-Desde la raíz del proyecto:
+From the project root:
 
 ```bash
 mysql -u root -p < bd/structure/db_script.sql
 ```
 
-Si el script no crea la base en tu instalación, crea primero la base y luego importa:
+If the script does not create the database in your environment, create it first and then import the schema:
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS telemedicina_tfg CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u root -p telemedicina_tfg < bd/structure/db_script.sql
 ```
 
-### Aplicar migraciones
+### Apply migrations
 
-Después del script base, aplica los scripts incrementales de `bd/data` en orden:
+After running the base script, apply the incremental scripts in `bd/data` in order:
 
 ```bash
 mysql -u root -p telemedicina_tfg < bd/data/202605011242_add_roles.sql
@@ -117,16 +151,16 @@ mysql -u root -p telemedicina_tfg < bd/data/202605221930_add_admin_catalog_crud.
 mysql -u root -p telemedicina_tfg < bd/data/202605221945_remove_meet_urls_from_locations.sql
 ```
 
-Para comprobar una columna o tabla:
+To check a column or table:
 
 ```bash
 mysql -u root -p telemedicina_tfg -e "SHOW TABLES;"
 mysql -u root -p telemedicina_tfg -e "DESCRIBE medication_alarms;"
 ```
 
-## Ejecutar en desarrollo
+## Run in development
 
-Abre dos terminales.
+Open two terminals.
 
 Backend:
 
@@ -136,7 +170,7 @@ npm install
 npm run dev
 ```
 
-La API queda disponible en:
+The API is available at:
 
 ```text
 http://localhost:3000/api
@@ -150,13 +184,13 @@ npm install
 npm start
 ```
 
-La aplicación queda disponible en:
+The application is available at:
 
 ```text
 http://localhost:4200
 ```
 
-## Compilar
+## Build
 
 Backend:
 
@@ -165,7 +199,7 @@ cd backend
 npm run build
 ```
 
-Ejecutar backend compilado:
+Run the compiled backend:
 
 ```bash
 cd backend
@@ -179,7 +213,7 @@ cd frontend
 npm run build
 ```
 
-Build de producción:
+Production build:
 
 ```bash
 cd frontend
@@ -218,21 +252,21 @@ cd frontend
 npm run lint
 ```
 
-## Rutas principales
+## Main routes
 
 Frontend:
 
-- `/`: página pública.
-- `/auth`: login y registro.
-- `/calendar`: calendario de citas y medicación.
-- `/habits`: registro de hábitos.
-- `/evolution`: evolución del paciente.
-- `/reports`: informes médicos.
-- `/teleconsulta`: teleconsulta.
-- `/professional/patients`: seguimiento profesional de pacientes.
-- `/admin/patients`: administración de pacientes.
-- `/admin/catalog`: catálogo.
-- `/admin/logs`: control de logs.
+- `/`: public page.
+- `/auth`: login and registration.
+- `/calendar`: appointment and medication calendar.
+- `/habits`: habit logging.
+- `/evolution`: patient progress.
+- `/reports`: medical reports.
+- `/teleconsulta`: teleconsultation.
+- `/professional/patients`: professional patient follow-up.
+- `/admin/patients`: patient administration.
+- `/admin/catalog`: catalog.
+- `/admin/logs`: log monitoring.
 
 Backend:
 
@@ -248,61 +282,61 @@ Backend:
 - `/api/professional-profiles`
 - `/api/admin`
 
-## Almacenamiento local
+## Local storage
 
-El proyecto usa `storage/` para guardar ficheros generados por la aplicación, como:
+The project uses `storage/` to store files generated by the application, such as:
 
-- PDFs de informes médicos.
-- Resúmenes de teleconsulta.
-- Imágenes de firmas digitales.
+- Medical report PDFs.
+- Teleconsultation summaries.
+- Digital signature images.
 
-No subas ficheros sensibles reales a repositorios públicos.
+Do not upload files containing real sensitive data to public repositories.
 
-## Seguridad
+## Security
 
-- Las contraseñas se almacenan con hash `bcryptjs`.
-- La autenticación usa JWT.
-- El backend aplica CORS y Helmet.
-- El acceso a módulos depende del rol del usuario.
-- Los accesos a informes médicos se registran en auditoría.
+- Passwords are hashed using `bcryptjs`.
+- Authentication uses JWT.
+- The backend uses CORS and Helmet.
+- Module access depends on the user's role.
+- Medical report access is recorded in an audit log.
 
-Antes de desplegar:
+Before deploying:
 
-- Cambia `JWT_SECRET`.
-- Usa credenciales de base de datos no privilegiadas.
-- Revisa `CORS_ORIGIN`.
-- No publiques `.env`.
-- Evita datos clínicos reales en entornos de prueba.
+- Change `JWT_SECRET`.
+- Use non-privileged database credentials.
+- Review `CORS_ORIGIN`.
+- Do not publish `.env`.
+- Avoid real clinical data in test environments.
 
-## Solución de problemas
+## Troubleshooting
 
-### Error de conexión a MySQL
+### MySQL connection error
 
-Revisa `backend/.env` y comprueba que MySQL esté activo:
+Check `backend/.env` and make sure MySQL is running:
 
 ```bash
 mysql -u root -p -e "SELECT 1;"
 ```
 
-### Error de CORS
+### CORS error
 
-Comprueba que `CORS_ORIGIN` en `backend/.env` coincide con la URL del frontend:
+Make sure `CORS_ORIGIN` in `backend/.env` matches the frontend URL:
 
 ```env
 CORS_ORIGIN=http://localhost:4200
 ```
 
-### El frontend no llama a la API correcta
+### The frontend calls the wrong API
 
-Revisa `frontend/.env`:
+Check `frontend/.env`:
 
 ```env
 NG_APP_API_URL=http://localhost:3000/api
 ```
 
-### Cambios de backend no aparecen
+### Backend changes are not reflected
 
-Si ejecutas el backend compilado, vuelve a compilar:
+If you are running the compiled backend, rebuild it:
 
 ```bash
 cd backend
@@ -310,8 +344,8 @@ npm run build
 npm start
 ```
 
-## Derechos de autor
+## Copyright
 
-Copyright © 2026 Carolina Fernández. Todos los derechos reservados.
+Copyright © 2026 Carolina Fernández. All rights reserved.
 
-Este proyecto forma parte de AutoMed. Queda prohibida la copia, distribución, modificación o uso comercial sin autorización expresa de la titular de los derechos.
+This project is part of AutoMed. Copying, distribution, modification, or commercial use without the express permission of the copyright holder is prohibited.

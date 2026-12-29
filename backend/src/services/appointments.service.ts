@@ -18,6 +18,8 @@ export interface AppointmentResponse {
   id: number;
   patientId: number;
   doctorId?: number;
+  patientName?: string | null;
+  doctorName?: string | null;
   title: string;
   date: string;
   time?: string;
@@ -35,16 +37,23 @@ export interface AppointmentLocationResponse {
 export class AppointmentsService {
   private readonly appointmentSelect = `
     SELECT
-      id,
-      patient_id as patientId,
-      doctor_id as doctorId,
-      title,
-      DATE_FORMAT(date, '%Y-%m-%d') as date,
-      time,
-      place,
-      notes,
-      created_at as createdAt
-    FROM appointments
+      a.id,
+      a.patient_id as patientId,
+      a.doctor_id as doctorId,
+      patient_user.full_name as patientName,
+      COALESCE(doctor_user.full_name, doctor_profile_user.full_name) as doctorName,
+      a.title,
+      DATE_FORMAT(a.date, '%Y-%m-%d') as date,
+      a.time,
+      a.place,
+      a.notes,
+      a.created_at as createdAt
+    FROM appointments a
+    LEFT JOIN patient_profiles pp ON a.patient_id = pp.id
+    LEFT JOIN users patient_user ON pp.user_id = patient_user.id
+    LEFT JOIN users doctor_user ON a.doctor_id = doctor_user.id
+    LEFT JOIN professional_profiles doctor_profile ON a.doctor_id = doctor_profile.id
+    LEFT JOIN users doctor_profile_user ON doctor_profile.user_id = doctor_profile_user.id
   `;
 
   /**
@@ -78,8 +87,8 @@ export class AppointmentsService {
     try {
       const [appointments]: any = await db.query(
         `${this.appointmentSelect}
-         WHERE patient_id = ? 
-         ORDER BY date DESC`,
+         WHERE a.patient_id = ? 
+         ORDER BY a.date DESC`,
         [patientId],
       );
 
@@ -119,7 +128,7 @@ export class AppointmentsService {
       // Obtener y retornar la cita creada
       const [appointments]: any = await db.query(
         `${this.appointmentSelect}
-         WHERE id = ?`,
+         WHERE a.id = ?`,
         [appointmentId],
       );
 
@@ -178,7 +187,7 @@ export class AppointmentsService {
       // Obtener y retornar la cita actualizada
       const [appointments]: any = await db.query(
         `${this.appointmentSelect}
-         WHERE id = ?`,
+         WHERE a.id = ?`,
         [appointmentId],
       );
 
@@ -200,9 +209,10 @@ export class AppointmentsService {
     try {
       const [appointments]: any = await db.query(
         `${this.appointmentSelect}
-         WHERE doctor_id = ? 
-         ORDER BY date DESC`,
-        [doctorId],
+         LEFT JOIN professional_profiles current_doctor_profile ON current_doctor_profile.user_id = ?
+         WHERE a.doctor_id = ? OR a.doctor_id = current_doctor_profile.id
+         ORDER BY a.date DESC`,
+        [doctorId, doctorId],
       );
 
       return appointments;
@@ -224,9 +234,11 @@ export class AppointmentsService {
     try {
       const [appointments]: any = await db.query(
         `${this.appointmentSelect}
-         WHERE doctor_id = ? AND patient_id = ? 
-         ORDER BY date DESC`,
-        [doctorId, patientId],
+         LEFT JOIN professional_profiles current_doctor_profile ON current_doctor_profile.user_id = ?
+         WHERE (a.doctor_id = ? OR a.doctor_id = current_doctor_profile.id)
+           AND a.patient_id = ?
+         ORDER BY a.date DESC`,
+        [doctorId, doctorId, patientId],
       );
 
       return appointments;
@@ -244,13 +256,14 @@ export class AppointmentsService {
 
     try {
       const [patients]: any = await db.query(
-        `SELECT DISTINCT u.id, u.full_name as name
+        `SELECT DISTINCT pp.id, u.full_name as name
          FROM appointments a
          JOIN patient_profiles pp ON a.patient_id = pp.id
          JOIN users u ON pp.user_id = u.id
-         WHERE a.doctor_id = ?
+         LEFT JOIN professional_profiles current_doctor_profile ON current_doctor_profile.user_id = ?
+         WHERE a.doctor_id = ? OR a.doctor_id = current_doctor_profile.id
          ORDER BY u.full_name ASC`,
-        [doctorId],
+        [doctorId, doctorId],
       );
 
       return patients || [];
@@ -268,8 +281,9 @@ export class AppointmentsService {
 
     try {
       const [patients]: any = await db.query(
-        `SELECT u.id, u.full_name as name
+        `SELECT pp.id, u.full_name as name
          FROM users u
+         JOIN patient_profiles pp ON u.id = pp.user_id
          JOIN user_roles ur ON u.id = ur.user_id
          JOIN roles r ON ur.role_id = r.id
          WHERE r.name = 'PACIENTE'

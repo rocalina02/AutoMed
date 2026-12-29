@@ -8,7 +8,12 @@
 
     <div class="form-box">
       <form (ngSubmit)="onSubmit()" autocomplete="on">
-        <div class="error-message" *ngIf="errorMessage" role="alert">
+        <div
+          id="login-error"
+          class="error-message"
+          *ngIf="errorMessage"
+          role="alert"
+        >
           {{ errorMessage }}
         </div>
 
@@ -33,6 +38,8 @@
               placeholder="DNI / NIE"
               required
               autocomplete="username"
+              [attr.aria-invalid]="errorMessage ? 'true' : null"
+              [attr.aria-describedby]="errorMessage ? 'login-error' : null"
             />
           </div>
         </div>
@@ -60,6 +67,8 @@
               placeholder="Contraseña"
               required
               autocomplete="current-password"
+              [attr.aria-invalid]="errorMessage ? 'true' : null"
+              [attr.aria-describedby]="errorMessage ? 'login-error' : null"
             />
           </div>
         </div>
@@ -78,7 +87,12 @@
 
         <p class="signup">
           ¿No tienes una cuenta?
-          <a class="signup-link" href="/auth/register">Regístrate aquí</a>
+          <a
+            class="signup-link"
+            routerLink="/auth/register"
+            [queryParams]="registerQueryParams"
+            >Regístrate aquí</a
+          >
         </p>
       </form>
     </div>

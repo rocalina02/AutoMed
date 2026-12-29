@@ -91,13 +91,21 @@
                 <ng-container
                   *ngFor="let ev of eventsFor(cell.dateStr); trackBy: trackByIdx"
                 >
-                  <div
+                  <button
+                    *ngIf="ev.type === 'CONSULTA'; else medicationEvent"
                     class="event"
-                    [class.blue]="ev.type==='CONSULTA'"
-                    [class.orange]="ev.type==='MEDICACION'"
+                    type="button"
+                    [class.blue]="true"
+                    (click)="openAppointmentDetailsById(ev.id)"
+                    [attr.aria-label]="'Ver detalles de ' + ev.title"
                   >
                     {{ ev.title }}
-                  </div>
+                  </button>
+                  <ng-template #medicationEvent>
+                    <div class="event orange">
+                      {{ ev.title }}
+                    </div>
+                  </ng-template>
                 </ng-container>
               </div>
             </div>
@@ -144,15 +152,25 @@
         </div>
 
         <div class="appt" *ngFor="let a of upcoming(); trackBy: trackByIdx">
-          <div class="appt-icon">🗒️</div>
-          <div class="appt-body">
-            <div class="appt-title">{{ a.title }}</div>
-            <div class="appt-meta">{{ a.dateLabel }}</div>
-            <div class="appt-meta" *ngIf="currentRole() === 'PACIENTE'">
-              Dr. {{ a.doctor }}
+          <button
+            class="appt-main"
+            type="button"
+            (click)="openAppointmentDetailsById(a.id)"
+            [attr.aria-label]="'Ver detalles de ' + a.title"
+          >
+            <div class="appt-icon">🗒️</div>
+            <div class="appt-body">
+              <div class="appt-title">{{ a.title }}</div>
+              <div class="appt-meta">{{ a.dateLabel }}</div>
+              <div class="appt-meta" *ngIf="currentRole() === 'PACIENTE'">
+                Dr. {{ a.doctor }}
+              </div>
+              <div class="appt-meta" *ngIf="currentRole() === 'DOCTOR'">
+                {{ a.patient }}
+              </div>
+              <div class="appt-meta">{{ a.place }}</div>
             </div>
-            <div class="appt-meta">{{ a.place }}</div>
-          </div>
+          </button>
           <div class="appt-actions">
             <button
               class="appt-delete"
@@ -247,6 +265,63 @@
       </div>
     </aside>
   </section>
+
+  <div
+    class="modal-overlay"
+    *ngIf="selectedAppointment()"
+    (click)="closeAppointmentDetails()"
+  ></div>
+  <div class="modal appointment-detail-modal" *ngIf="selectedAppointment() as appointment">
+    <div class="modal-header">
+      <h3>Detalle de la cita</h3>
+      <button class="close-btn" type="button" (click)="closeAppointmentDetails()">
+        ✕
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-title">
+        <span class="detail-type">Consulta médica</span>
+        <h4>{{ appointment.title }}</h4>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span>Fecha y hora</span>
+          <strong>{{ appointmentDateLabel(appointment) }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Lugar</span>
+          <strong>{{ appointmentPlaceLabel(appointment) }}</strong>
+        </div>
+        <div class="detail-item" *ngIf="currentRole() === 'DOCTOR'">
+          <span>Paciente</span>
+          <strong>{{ appointmentPatientLabel(appointment) }}</strong>
+        </div>
+        <div class="detail-item" *ngIf="currentRole() === 'PACIENTE'">
+          <span>Doctor</span>
+          <strong>{{ appointmentDoctorLabel(appointment) }}</strong>
+        </div>
+        <div class="detail-item">
+          <span>Estado</span>
+          <strong>Programada</strong>
+        </div>
+      </div>
+
+      <div class="detail-notes">
+        <span>Notas</span>
+        <p>{{ appointmentNotesLabel(appointment) }}</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button
+        class="btn btn-secondary"
+        type="button"
+        (click)="closeAppointmentDetails()"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
 
   <div
     class="modal-overlay"

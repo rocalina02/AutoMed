@@ -180,6 +180,8 @@
 }
 
 .event {
+  width: 100%;
+  border: none;
   font-size: 10px;
   font-weight: 800;
   color: #fff;
@@ -188,10 +190,19 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
+  cursor: default;
 }
 
 .event.blue {
   background: #2f6fd7;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #1e5ab8;
+    outline: none;
+  }
 }
 .event.orange {
   background: #f4a23a;
@@ -245,7 +256,7 @@
 
 .appt {
   display: grid;
-  grid-template-columns: 40px 1fr 70px;
+  grid-template-columns: 1fr 70px;
   gap: 10px;
   padding: 12px 14px;
   align-items: center;
@@ -257,6 +268,31 @@
 
 .appt-icon {
   font-size: 22px;
+}
+
+.appt-main {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+
+  &:hover .appt-title,
+  &:focus-visible .appt-title {
+    color: #2f6fd7;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(47, 111, 215, 0.18);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
 }
 
 .appt-title {
@@ -644,4 +680,70 @@
   cursor: pointer;
   font-size: 18px;
   font-weight: 900;
+}
+
+.appointment-detail-modal {
+  max-width: 620px;
+}
+
+.detail-title {
+  margin-bottom: 16px;
+
+  h4 {
+    margin: 6px 0 0;
+    color: #0f4b7a;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+}
+
+.detail-type {
+  color: #2f6fd7;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-item,
+.detail-notes {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(234, 246, 255, 0.75);
+}
+
+.detail-item span,
+.detail-notes span {
+  display: block;
+  color: #5b6673;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 5px;
+}
+
+.detail-item strong {
+  color: #1a2b3b;
+  font-size: 14px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.detail-notes {
+  margin-top: 10px;
+
+  p {
+    margin: 0;
+    color: #1a2b3b;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
 }

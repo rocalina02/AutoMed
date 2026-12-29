@@ -8,6 +8,7 @@ import { tap } from "rxjs/operators";
 import { ApiService } from "./api.service";
 
 type Role = "PACIENTE" | "DOCTOR" | "ADMIN" | null;
+type RegisterRole = "PACIENTE" | "DOCTOR";
 
 export interface CurrentUser {
   id: number;
@@ -53,6 +54,8 @@ export class AuthService {
     password: string,
     fullName: string,
     email?: string,
+    role: RegisterRole = "PACIENTE",
+    licenseNumber?: string,
   ): Observable<any> {
     return this.apiService
       .post("/auth/register", {
@@ -60,6 +63,8 @@ export class AuthService {
         password,
         fullName,
         email,
+        role,
+        licenseNumber,
       })
       .pipe(
         tap((response: any) => {
@@ -141,6 +146,19 @@ export class AuthService {
    */
   getCurrentUser(): Observable<CurrentUser | null> {
     return this.currentUser$.asObservable();
+  }
+
+  updateCurrentUser(userUpdate: Partial<CurrentUser>): void {
+    const currentUser = this.currentUser$.value || this.getStoredUser();
+    const updatedUser = {
+      ...(currentUser || {}),
+      ...userUpdate,
+      full_name: userUpdate.full_name || userUpdate.fullName || currentUser?.full_name,
+      fullName: userUpdate.fullName || userUpdate.full_name || currentUser?.fullName,
+    } as CurrentUser;
+
+    localStorage.setItem("auth_user", JSON.stringify(updatedUser));
+    this.currentUser$.next(updatedUser);
   }
 
   /**

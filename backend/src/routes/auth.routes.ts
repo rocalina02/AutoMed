@@ -28,6 +28,21 @@ authRouter.post("/register", async (req: Request, res: Response) => {
       });
     }
 
+    if (
+      createUserDto.role &&
+      !["PACIENTE", "DOCTOR"].includes(createUserDto.role)
+    ) {
+      return res.status(400).json({
+        error: "Tipo de registro no válido",
+      });
+    }
+
+    if (createUserDto.role === "DOCTOR" && !createUserDto.licenseNumber) {
+      return res.status(400).json({
+        error: "El número de colegiado es requerido",
+      });
+    }
+
     const result = await authService.register(createUserDto);
     res.status(201).json(result);
   } catch (error) {

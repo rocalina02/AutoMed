@@ -60,6 +60,17 @@ form {
   gap: 16px;
 }
 
+.error-message {
+  border: 1px solid #f1b6b6;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #9a1c1c;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 12px 14px;
+}
+
 .field label {
   display: block;
   font-size: 14px;

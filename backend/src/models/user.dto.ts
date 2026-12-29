@@ -8,6 +8,8 @@ export interface CreateUserDto {
   fullName: string;
   email?: string;
   phone?: string;
+  role?: "PACIENTE" | "DOCTOR";
+  licenseNumber?: string;
 }
 
 export interface UpdateUserDto {

@@ -425,8 +425,9 @@
         class="btn btn-blue wide"
         type="button"
         (click)="generarRecomendacion()"
+        [disabled]="isGeneratingRecommendations()"
       >
-        Generar recomendación
+        {{ isGeneratingRecommendations() ? 'Generando recomendación...' : 'Generar recomendación' }}
       </button>
     </aside>
   </section>
@@ -570,6 +571,7 @@
       >
         <div class="spinner"></div>
         <p>Generando recomendaciones personalizadas...</p>
+        <small>La IA está analizando tus hábitos. Puede tardar unos segundos.</small>
       </div>
 
       <div class="recommendations-error" *ngIf="recommendationsError()">
@@ -581,8 +583,9 @@
           class="btn btn-green wide"
           type="button"
           (click)="closeRecommendationsModal()"
+          [disabled]="isGeneratingRecommendations()"
         >
-          Entendido
+          {{ isGeneratingRecommendations() ? 'Generando...' : 'Entendido' }}
         </button>
       </div>
     </div>

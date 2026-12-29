@@ -17,31 +17,138 @@
   <ng-container *ngIf="!isLoading() && !loadingError()">
     <section class="profile-panel">
       <div class="profile-heading">
-        <span class="avatar">{{ initials() }}</span>
-        <div>
-          <h2>{{ displayName() }}</h2>
-          <p>{{ user()?.email || "Email no registrado" }}</p>
+        <div class="profile-title">
+          <span class="avatar">{{ initials() }}</span>
+          <div>
+            <h2>{{ displayName() }}</h2>
+            <p>{{ user()?.email || "Email no registrado" }}</p>
+          </div>
         </div>
+        <button
+          *ngIf="!isEditingProfile()"
+          type="button"
+          (click)="startEditingProfile()"
+        >
+          Editar
+        </button>
       </div>
 
       <div class="info-grid">
         <div class="info-item">
-          <span>DNI</span>
+          <span>DNI / NIE</span>
           <strong>{{ user()?.dni || tokenPayload()?.dni || "No registrado" }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Nombre completo</span>
+          <strong>{{ displayName() }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Email</span>
+          <strong>{{ user()?.email || "No registrado" }}</strong>
         </div>
         <div class="info-item">
           <span>Teléfono</span>
           <strong>{{ user()?.phone || "No registrado" }}</strong>
         </div>
         <div class="info-item">
+          <span>Categoría</span>
+          <strong>{{ profile()?.categoryName || "Sin categoría" }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Colegiado</span>
+          <strong>{{ profile()?.licenseNumber || "No registrado" }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Centro de trabajo</span>
+          <strong>{{ profile()?.workplace || "No registrado" }}</strong>
+        </div>
+        <div class="info-item">
           <span>Rol</span>
           <strong>{{ tokenPayload()?.role || "DOCTOR" }}</strong>
         </div>
-        <div class="info-item">
-          <span>Estado</span>
-          <strong>{{ user()?.status || "Activo" }}</strong>
-        </div>
       </div>
+
+      <div class="alert alert-success" *ngIf="profileMessage()">
+        {{ profileMessage() }}
+      </div>
+      <div class="alert alert-error" *ngIf="profileError()">
+        {{ profileError() }}
+      </div>
+
+      <form
+        class="profile-form"
+        *ngIf="isEditingProfile()"
+        (ngSubmit)="saveProfile()"
+      >
+        <div class="form-header">
+          <h3>Editar datos de doctor</h3>
+          <div class="form-actions">
+            <button
+              class="secondary-btn"
+              type="button"
+              (click)="cancelEditingProfile()"
+              [disabled]="isSavingProfile()"
+            >
+              Cancelar
+            </button>
+            <button
+            type="submit"
+            [disabled]="
+              isSavingProfile() ||
+              !profileForm.fullName.trim() ||
+              !profileForm.licenseNumber.trim()
+            "
+            >
+              {{ isSavingProfile() ? "Guardando..." : "Guardar cambios" }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span>Nombre completo</span>
+            <input
+              type="text"
+              name="fullName"
+              [(ngModel)]="profileForm.fullName"
+              required
+            />
+          </label>
+          <label>
+            <span>Email</span>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="profileForm.email"
+            />
+          </label>
+          <label>
+            <span>Teléfono</span>
+            <input
+              type="tel"
+              name="phone"
+              [(ngModel)]="profileForm.phone"
+            />
+          </label>
+          <label>
+            <span>Número de colegiado</span>
+            <input
+              type="text"
+              name="licenseNumber"
+              [(ngModel)]="profileForm.licenseNumber"
+              required
+            />
+          </label>
+          <label>
+            <span>Centro de trabajo</span>
+            <input
+              type="text"
+              name="workplace"
+              [(ngModel)]="profileForm.workplace"
+            />
+          </label>
+        </div>
+      </form>
     </section>
 
     <section class="summary-grid">

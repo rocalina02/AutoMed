@@ -29,9 +29,15 @@ export class AuthService {
    */
   async register(createUserDto: CreateUserDto): Promise<LoginResponse> {
     const { dni, password, fullName, email, phone } = createUserDto;
+    const role = createUserDto.role === "DOCTOR" ? "DOCTOR" : "PACIENTE";
+    const licenseNumber = createUserDto.licenseNumber?.trim();
     const db = getDatabase();
 
     try {
+      if (role === "DOCTOR" && !licenseNumber) {
+        throw new Error("El número de colegiado es requerido");
+      }
+
       // Validar que el DNI no exista
       const [existingUsers]: any = await db.query(
         "SELECT id FROM users WHERE dni = ?",
@@ -40,6 +46,17 @@ export class AuthService {
 
       if (existingUsers.length > 0) {
         throw new Error("El DNI ya está registrado");
+      }
+
+      if (role === "DOCTOR") {
+        const [existingProfessionals]: any = await db.query(
+          "SELECT id FROM professional_profiles WHERE license_number = ?",
+          [licenseNumber],
+        );
+
+        if (existingProfessionals.length > 0) {
+          throw new Error("El número de colegiado ya está registrado");
+        }
       }
 
       // Hashear contraseña
@@ -53,17 +70,20 @@ export class AuthService {
 
       const userId = result.insertId;
 
-      // Asignar rol PACIENTE por defecto
-      await this.assignRoleToUser(userId, "PACIENTE");
+      // Asignar rol solicitado, PACIENTE por defecto.
+      await this.assignRoleToUser(userId, role);
 
-      // Crear perfil de paciente
-      await db.query("INSERT INTO patient_profiles (user_id) VALUES (?)", [
-        userId,
-      ]);
+      if (role === "DOCTOR") {
+        await this.createProfessionalProfile(userId, licenseNumber!);
+      } else {
+        await db.query("INSERT INTO patient_profiles (user_id) VALUES (?)", [
+          userId,
+        ]);
+      }
 
       // Obtener usuario creado
       const user = await this.getUserById(userId);
-      const token = await this.generateToken(user, "PACIENTE");
+      const token = await this.generateToken(user, role);
 
       return {
         token,
@@ -72,6 +92,31 @@ export class AuthService {
     } catch (error) {
       throw error;
     }
+  }
+
+  private async createProfessionalProfile(
+    userId: number,
+    licenseNumber: string,
+  ): Promise<void> {
+    const db = getDatabase();
+    const [categories]: any = await db.query(
+      "SELECT id FROM professional_categories WHERE name = ?",
+      ["Médico"],
+    );
+
+    let categoryId = categories[0]?.id;
+    if (!categoryId) {
+      const [categoryResult]: any = await db.query(
+        "INSERT INTO professional_categories (name, description) VALUES (?, ?)",
+        ["Médico", "Categoría profesional creada desde el registro"],
+      );
+      categoryId = categoryResult.insertId;
+    }
+
+    await db.query(
+      "INSERT INTO professional_profiles (user_id, category_id, license_number) VALUES (?, ?, ?)",
+      [userId, categoryId, licenseNumber],
+    );
   }
 
   /**

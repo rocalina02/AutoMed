@@ -40,6 +40,7 @@ type AppointmentDisplay = {
   title: string;
   dateLabel: string;
   doctor: string;
+  patient: string;
   place: string;
   time?: string;
 };
@@ -101,6 +102,7 @@ export class CalendarPage implements OnInit {
   
   showAppointmentForm = signal<boolean>(false);
   showMedicationForm = signal<boolean>(false);
+  selectedAppointment = signal<Appointment | null>(null);
 
   
   appointmentForm = signal({
@@ -173,7 +175,8 @@ export class CalendarPage implements OnInit {
         id: a.id,
         title: a.title,
         dateLabel: this.formatDateLabel(a.date, a.time),
-        doctor: "Doctor",
+        doctor: a.doctorName || "Doctor",
+        patient: a.patientName || "Paciente",
         place: a.place || "Por confirmar",
         time: a.time,
       }));
@@ -490,6 +493,45 @@ export class CalendarPage implements OnInit {
 
   trackByIdx(index: number): number {
     return index;
+  }
+
+  openAppointmentDetailsById(appointmentId: string | number) {
+    const id = Number(appointmentId);
+    const appointment =
+      this.appointmentsData().find((item) => item.id === id) || null;
+    if (appointment) {
+      this.selectedAppointment.set(appointment);
+    }
+  }
+
+  closeAppointmentDetails() {
+    this.selectedAppointment.set(null);
+  }
+
+  appointmentPatientLabel(appointment: Appointment | null): string {
+    if (!appointment) return "No registrado";
+    const patient = this.availablePatients().find(
+      (item) => item.id === appointment.patientId,
+    );
+    return appointment.patientName || patient?.name || `Paciente #${appointment.patientId}`;
+  }
+
+  appointmentDoctorLabel(appointment: Appointment | null): string {
+    if (!appointment) return "No registrado";
+    return appointment.doctorName || "No registrado";
+  }
+
+  appointmentDateLabel(appointment: Appointment | null): string {
+    if (!appointment) return "Sin fecha";
+    return this.formatDateLabel(appointment.date, appointment.time);
+  }
+
+  appointmentPlaceLabel(appointment: Appointment | null): string {
+    return appointment?.place || "Por confirmar";
+  }
+
+  appointmentNotesLabel(appointment: Appointment | null): string {
+    return appointment?.notes || "Sin notas adicionales";
   }
 
   private formatDateLabel(date: string, time?: string): string {

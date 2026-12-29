@@ -433,6 +433,12 @@ svg {
   box-shadow: 0 10px 16px rgba(0, 0, 0, 0.14);
 }
 
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
 .btn.wide {
   width: 100%;
 }
@@ -715,6 +721,13 @@ svg {
   color: #6b7785;
   font-weight: 800;
   margin: 0;
+}
+
+.recommendations-loading small {
+  color: #8a94a0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .recommendations-error {

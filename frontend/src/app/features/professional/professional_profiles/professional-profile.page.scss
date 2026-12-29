@@ -101,8 +101,16 @@
 .profile-heading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+}
+
+.profile-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .profile-heading h2 {
@@ -116,6 +124,13 @@
   margin: 4px 0 0;
   color: var(--muted);
   font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.profile-heading > button {
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 15px;
 }
 
 .info-grid,
@@ -151,6 +166,84 @@
   color: var(--text);
   font-weight: 900;
   overflow-wrap: anywhere;
+}
+
+.profile-form {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(16, 65, 105, 0.15);
+}
+
+.form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.form-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.form-header button {
+  padding: 0 14px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.secondary-btn {
+  background: var(--blue-100);
+  color: var(--blue-900);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.form-grid label > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.form-grid input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(16, 65, 105, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 9px 10px;
+  outline: none;
+}
+
+.form-grid input:disabled {
+  background: rgba(219, 234, 248, 0.55);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.form-grid input:focus {
+  border-color: var(--blue-700);
+  box-shadow: 0 0 0 3px rgba(26, 100, 199, 0.12);
 }
 
 .summary-grid {
@@ -297,6 +390,16 @@ button {
   box-shadow: var(--shadow);
 }
 
+.alert-success {
+  background: #edf8e8;
+  color: #2f6813;
+}
+
+.alert-error {
+  background: #fff0f0;
+  color: #9a1c1c;
+}
+
 @media (max-width: 1100px) {
   .info-grid,
   .summary-grid,
@@ -326,11 +429,21 @@ button {
 
   .info-grid,
   .summary-grid,
-  .content-grid {
+  .content-grid,
+  .form-grid {
     grid-template-columns: 1fr;
   }
 
   .timeline-head {
     display: block;
+  }
+
+  .form-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .form-actions {
+    flex-direction: column;
   }
 }

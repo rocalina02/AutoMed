@@ -634,14 +634,19 @@ export class HabitsPage implements OnInit {
   }
 
   generarRecomendacion() {
+    if (this.isGeneratingRecommendations()) return;
+
     const patientId = this.getPatientIdFromToken();
     if (!patientId) {
       this.recommendationsError.set(
         "No estás autenticado. Por favor, inicia sesión nuevamente.",
       );
+      this.showRecommendationsModal.set(true);
       return;
     }
 
+    this.recommendations.set(null);
+    this.showRecommendationsModal.set(true);
     this.isGeneratingRecommendations.set(true);
     this.recommendationsError.set(null);
 
@@ -651,7 +656,6 @@ export class HabitsPage implements OnInit {
       .subscribe({
         next: (result) => {
           this.recommendations.set(result);
-          this.showRecommendationsModal.set(true);
           this.isGeneratingRecommendations.set(false);
         },
         error: (err) => {
@@ -665,6 +669,8 @@ export class HabitsPage implements OnInit {
   }
 
   closeRecommendationsModal() {
+    if (this.isGeneratingRecommendations()) return;
+
     this.showRecommendationsModal.set(false);
     this.recommendations.set(null);
     this.recommendationsError.set(null);

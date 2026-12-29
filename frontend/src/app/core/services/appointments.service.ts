@@ -7,6 +7,8 @@ export interface Appointment {
   id: number;
   patientId: number;
   doctorId?: number;
+  patientName?: string | null;
+  doctorName?: string | null;
   title: string;
   date: string;
   time?: string;

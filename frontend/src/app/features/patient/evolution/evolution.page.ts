@@ -85,7 +85,9 @@ export class EvolutionPage implements OnInit {
   months = ["Ene", "Feb", "Mar", "Abr", "May"];
 
   cards = computed<HabitCard[]>(() => {
-    const habits = this.habitsData();
+    const habits = this.habitsData().filter((habit) =>
+      this.isWithinLastMonth(habit.loggedDate),
+    );
     const habitTypes = ["SLEEP", "EXERCISE", "NUTRITION", "STRESS"];
 
     return habitTypes.map((type) => {
@@ -101,7 +103,9 @@ export class EvolutionPage implements OnInit {
         .filter((value) => value !== null) as number[];
       const xLabels =
         typeHabits.length > 0
-          ? typeHabits.map((h) => this.formatDateShort(h.loggedDate))
+          ? typeHabits.map((h) =>
+              this.formatDateShort(this.normalizeApiDateToYMD(h.loggedDate)),
+            )
           : ["", "", "", "", ""];
       const chartPoints = points.length > 0 ? points : [0, 0, 0, 0, 0];
 
@@ -189,12 +193,14 @@ export class EvolutionPage implements OnInit {
 
       items.push({
         id: `habit-${habit.id}`,
-        dateLabel: this.formatDateShort(habit.loggedDate),
+        dateLabel: this.formatDateShort(
+          this.normalizeApiDateToYMD(habit.loggedDate),
+        ),
         title: "Registro de Hábitos",
         kind: "HABITOS",
         detail: `${this.habitLabel(habit.habitType)}: ${this.formatHabitValue(value)} ${["SLEEP", "EXERCISE"].includes(habit.habitType) ? "h" : "puntos"}`,
         badge: { text: "OK", tone: "blue" },
-        date: habit.loggedDate,
+        date: this.normalizeApiDateToYMD(habit.loggedDate),
       });
     });
 
@@ -283,7 +289,12 @@ export class EvolutionPage implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          this.habitsData.set(data);
+          this.habitsData.set(
+            data.map((habit) => ({
+              ...habit,
+              loggedDate: this.normalizeApiDateToYMD(habit.loggedDate),
+            })),
+          );
           this.ensureTimelinePageInRange();
         },
         error: (err) => {
@@ -349,6 +360,36 @@ export class EvolutionPage implements OnInit {
     const match = dateStr?.match(/(\d{4})-(\d{2})-(\d{2})/);
     if (!match) return new Date(dateStr);
     return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  private normalizeApiDateToYMD(apiDate: string): string {
+    if (!apiDate) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(apiDate)) return apiDate;
+
+    const parsedDate = new Date(apiDate);
+    if (Number.isNaN(parsedDate.getTime())) return apiDate;
+
+    return this.toLocalDateString(parsedDate);
+  }
+
+  private isWithinLastMonth(dateStr: string): boolean {
+    const date = this.parseCalendarDate(this.normalizeApiDateToYMD(dateStr));
+    if (Number.isNaN(date.getTime())) return false;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const oneMonthAgo = new Date(today);
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    return date >= oneMonthAgo && date <= today;
   }
 
   pointsToPath(points: number[]): string {

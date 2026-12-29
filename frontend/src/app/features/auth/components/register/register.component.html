@@ -4,10 +4,14 @@
       <img class="brand-logo" src="assets/AutoMed_logo.png" alt="AutoMed" />
     </div>
 
-    <h1 class="title">Crear una Cuenta</h1>
+    <h1 class="title">{{ title }}</h1>
 
     <div class="form-box">
       <form (ngSubmit)="onSubmit()" autocomplete="on">
+        <div class="error-message" *ngIf="errorMessage" role="alert">
+          {{ errorMessage }}
+        </div>
+
         <div class="field">
           <label for="dni">DNI / NIE</label>
           <div class="input-with-icon">
@@ -79,6 +83,30 @@
           </div>
         </div>
 
+        <div class="field" *ngIf="isDoctorRegister">
+          <label for="licenseNumber">Número de colegiado</label>
+          <div class="input-with-icon">
+            <span class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <path
+                  fill="currentColor"
+                  d="M7 3h10a2 2 0 0 1 2 2v16l-7-3-7 3V5a2 2 0 0 1 2-2Zm0 15.96 5-2.14 5 2.14V5H7v13.96ZM9 7h6v2H9V7Zm0 4h6v2H9v-2Z"
+                />
+              </svg>
+            </span>
+
+            <input
+              id="licenseNumber"
+              type="text"
+              [(ngModel)]="licenseNumber"
+              name="licenseNumber"
+              placeholder="Número de colegiado"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
         <div class="field">
           <label for="password">Contraseña</label>
           <div class="input-with-icon">
@@ -130,16 +158,19 @@
         <button
           class="primary-btn"
           type="submit"
-          [disabled]="
-            !dni || !fullName || !password || password !== confirmPassword
-          "
+          [disabled]="!isFormValid || isSubmitting"
         >
-          Registrarse
+          {{ isSubmitting ? "Registrando..." : "Registrarse" }}
         </button>
 
         <p class="login-link">
           ¿Ya tienes una cuenta?
-          <a class="link" href="/auth/login">Inicia Sesión</a>
+          <a
+            class="link"
+            routerLink="/auth/login"
+            [queryParams]="loginQueryParams"
+            >Inicia Sesión</a
+          >
         </p>
       </form>
     </div>

@@ -1,8 +1,10 @@
 import { CommonModule } from "@angular/common";
 import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormsModule } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { Appointment, AppointmentsService } from "@core/services/appointments.service";
+import { ApiService } from "@core/services/api.service";
 import { AuthService, CurrentUser } from "@core/services/auth.service";
 import { HabitLog, HabitsService } from "@core/services/habits.service";
 import { MedicationAlarm, MedicationsService } from "@core/services/medications.service";
@@ -18,15 +20,33 @@ type TokenPayload = {
   role?: string;
 };
 
+type PatientProfile = CurrentUser & {
+  userId: number;
+  birthDate?: string | null;
+  sex?: string | null;
+  notes?: string | null;
+  chronicFlags?: unknown;
+};
+
+type PatientProfileForm = {
+  fullName: string;
+  email: string;
+  phone: string;
+  birthDate: string;
+  sex: string;
+  notes: string;
+};
+
 @Component({
   selector: "app-patient-profile-page",
   standalone: true,
-  imports: [CommonModule, RouterModule, LoadingSpinnerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent],
   templateUrl: "./patient-profile.page.html",
   styleUrls: ["./patient-profile.page.scss"],
 })
 export class PatientProfilePage implements OnInit {
   private authService = inject(AuthService);
+  private apiService = inject(ApiService);
   private habitsService = inject(HabitsService);
   private appointmentsService = inject(AppointmentsService);
   private medicationsService = inject(MedicationsService);
@@ -35,6 +55,7 @@ export class PatientProfilePage implements OnInit {
   private router = inject(Router);
 
   user = signal<CurrentUser | null>(null);
+  profile = signal<PatientProfile | null>(null);
   tokenPayload = signal<TokenPayload | null>(null);
   habits = signal<HabitLog[]>([]);
   appointments = signal<Appointment[]>([]);
@@ -42,6 +63,18 @@ export class PatientProfilePage implements OnInit {
   reports = signal<ReportListItem[]>([]);
   isLoading = signal(false);
   loadingError = signal<string | null>(null);
+  isEditingProfile = signal(false);
+  isSavingProfile = signal(false);
+  profileMessage = signal<string | null>(null);
+  profileError = signal<string | null>(null);
+  profileForm: PatientProfileForm = {
+    fullName: "",
+    email: "",
+    phone: "",
+    birthDate: "",
+    sex: "",
+    notes: "",
+  };
 
   patientId = computed(() => {
     const payload = this.tokenPayload();
@@ -123,6 +156,9 @@ export class PatientProfilePage implements OnInit {
     this.loadingError.set(null);
 
     forkJoin({
+      profile: this.apiService
+        .get<PatientProfile>("/patient-profiles/me")
+        .pipe(catchError(() => of(null))),
       habits: this.habitsService.getHabits(patientId).pipe(catchError(() => of([]))),
       appointments: this.appointmentsService.getAppointments(patientId).pipe(catchError(() => of([]))),
       medications: this.medicationsService.getMedicationAlarms(patientId).pipe(catchError(() => of([]))),
@@ -133,7 +169,13 @@ export class PatientProfilePage implements OnInit {
         finalize(() => this.isLoading.set(false)),
       )
       .subscribe({
-        next: ({ habits, appointments, medications, reports }) => {
+        next: ({ profile, habits, appointments, medications, reports }) => {
+          if (profile) {
+            this.profile.set(profile);
+            this.user.set(profile);
+            this.authService.updateCurrentUser(profile);
+            this.setProfileForm(profile);
+          }
           this.habits.set(habits);
           this.appointments.set(appointments);
           this.medications.set(medications);
@@ -141,6 +183,69 @@ export class PatientProfilePage implements OnInit {
         },
         error: () => this.loadingError.set("No se pudo cargar el perfil."),
       });
+  }
+
+  saveProfile(): void {
+    if (
+      !this.isEditingProfile() ||
+      !this.profileForm.fullName.trim() ||
+      this.isSavingProfile()
+    ) {
+      return;
+    }
+
+    this.isSavingProfile.set(true);
+    this.profileMessage.set(null);
+    this.profileError.set(null);
+
+    this.apiService
+      .patch<PatientProfile>("/patient-profiles/me", {
+        fullName: this.profileForm.fullName.trim(),
+        email: this.profileForm.email.trim() || null,
+        phone: this.profileForm.phone.trim() || null,
+        birthDate: this.profileForm.birthDate || null,
+        sex: this.profileForm.sex || null,
+        notes: this.profileForm.notes.trim() || null,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSavingProfile.set(false)),
+      )
+      .subscribe({
+        next: (profile) => {
+          this.profile.set(profile);
+          this.user.set(profile);
+          this.authService.updateCurrentUser(profile);
+          this.setProfileForm(profile);
+          this.isEditingProfile.set(false);
+          this.profileMessage.set("Perfil actualizado correctamente.");
+        },
+        error: (err) => {
+          console.error("Error saving patient profile", err);
+          this.profileError.set(
+            err?.error?.error || "No se pudo guardar el perfil.",
+          );
+        },
+      });
+  }
+
+  startEditingProfile(): void {
+    const profile = this.profile();
+    if (profile) {
+      this.setProfileForm(profile);
+    }
+    this.profileMessage.set(null);
+    this.profileError.set(null);
+    this.isEditingProfile.set(true);
+  }
+
+  cancelEditingProfile(): void {
+    const profile = this.profile();
+    if (profile) {
+      this.setProfileForm(profile);
+    }
+    this.profileError.set(null);
+    this.isEditingProfile.set(false);
   }
 
   goTo(path: string): void {
@@ -153,8 +258,29 @@ export class PatientProfilePage implements OnInit {
     return `${this.formatDate(appointment.date)}${time}`;
   }
 
+  formatProfileDate(date?: string | null): string {
+    return date ? this.formatDate(date) : "No registrada";
+  }
+
   trackByKey(_: number, item: { key: string }): string {
     return item.key;
+  }
+
+  private setProfileForm(profile: PatientProfile): void {
+    this.profileForm = {
+      fullName: profile.fullName || profile.full_name || "",
+      email: profile.email || "",
+      phone: profile.phone || "",
+      birthDate: this.formatDateForInput(profile.birthDate),
+      sex: profile.sex || "",
+      notes: profile.notes || "",
+    };
+  }
+
+  private formatDateForInput(date?: string | null): string {
+    if (!date) return "";
+    const match = String(date).match(/(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[1]}-${match[2]}-${match[3]}` : "";
   }
 
   private decodeToken(): TokenPayload | null {

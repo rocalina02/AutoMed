@@ -17,31 +17,139 @@
   <ng-container *ngIf="!isLoading() && !loadingError()">
     <section class="profile-panel">
       <div class="profile-heading">
-        <span class="avatar">{{ initials() }}</span>
-        <div>
-          <h2>{{ displayName() }}</h2>
-          <p>{{ user()?.email || "Email no registrado" }}</p>
+        <div class="profile-title">
+          <span class="avatar">{{ initials() }}</span>
+          <div>
+            <h2>{{ displayName() }}</h2>
+            <p>{{ user()?.email || "Email no registrado" }}</p>
+          </div>
         </div>
+        <button
+          *ngIf="!isEditingProfile()"
+          type="button"
+          (click)="startEditingProfile()"
+        >
+          Editar
+        </button>
       </div>
 
       <div class="info-grid">
         <div class="info-item">
-          <span>DNI</span>
+          <span>DNI / NIE</span>
           <strong>{{ user()?.dni || tokenPayload()?.dni || "No registrado" }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Nombre completo</span>
+          <strong>{{ displayName() }}</strong>
+        </div>
+        <div class="info-item">
+          <span>Email</span>
+          <strong>{{ user()?.email || "No registrado" }}</strong>
         </div>
         <div class="info-item">
           <span>Teléfono</span>
           <strong>{{ user()?.phone || "No registrado" }}</strong>
         </div>
         <div class="info-item">
-          <span>Último hábito</span>
-          <strong>{{ lastHabitLabel() }}</strong>
+          <span>Fecha de nacimiento</span>
+          <strong>{{ formatProfileDate(profile()?.birthDate) }}</strong>
         </div>
         <div class="info-item">
-          <span>Próxima cita</span>
-          <strong>{{ formatAppointment(nextAppointment()) }}</strong>
+          <span>Sexo</span>
+          <strong>{{ profile()?.sex || "No registrado" }}</strong>
+        </div>
+        <div class="info-item form-wide">
+          <span>Notas clínicas</span>
+          <strong>{{ profile()?.notes || "No registradas" }}</strong>
         </div>
       </div>
+
+      <div class="alert alert-success" *ngIf="profileMessage()">
+        {{ profileMessage() }}
+      </div>
+      <div class="alert alert-error" *ngIf="profileError()">
+        {{ profileError() }}
+      </div>
+
+      <form
+        class="profile-form"
+        *ngIf="isEditingProfile()"
+        (ngSubmit)="saveProfile()"
+      >
+        <div class="form-header">
+          <h3>Editar datos de paciente</h3>
+          <div class="form-actions">
+            <button
+              class="secondary-btn"
+              type="button"
+              (click)="cancelEditingProfile()"
+              [disabled]="isSavingProfile()"
+            >
+              Cancelar
+            </button>
+            <button
+            type="submit"
+            [disabled]="isSavingProfile() || !profileForm.fullName.trim()"
+            >
+              {{ isSavingProfile() ? "Guardando..." : "Guardar cambios" }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span>Nombre completo</span>
+            <input
+              type="text"
+              name="fullName"
+              [(ngModel)]="profileForm.fullName"
+              required
+            />
+          </label>
+          <label>
+            <span>Email</span>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="profileForm.email"
+            />
+          </label>
+          <label>
+            <span>Teléfono</span>
+            <input
+              type="tel"
+              name="phone"
+              [(ngModel)]="profileForm.phone"
+            />
+          </label>
+          <label>
+            <span>Fecha de nacimiento</span>
+            <input
+              type="date"
+              name="birthDate"
+              [(ngModel)]="profileForm.birthDate"
+            />
+          </label>
+          <label>
+            <span>Sexo</span>
+            <select name="sex" [(ngModel)]="profileForm.sex">
+              <option value="">Sin especificar</option>
+              <option value="Mujer">Mujer</option>
+              <option value="Hombre">Hombre</option>
+              <option value="Otro">Otro</option>
+              <option value="Prefiero no decirlo">Prefiero no decirlo</option>
+            </select>
+          </label>
+          <label class="form-wide">
+            <span>Notas clínicas</span>
+            <textarea
+              name="notes"
+              rows="3"
+              [(ngModel)]="profileForm.notes"
+            ></textarea>
+          </label>
+        </div>
+      </form>
     </section>
 
     <section class="summary-grid">

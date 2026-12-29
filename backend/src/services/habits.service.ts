@@ -32,7 +32,7 @@ export class HabitsService {
 
     try {
       const [habits]: any = await db.query(
-        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, logged_date as loggedDate, created_at as createdAt 
+        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, DATE_FORMAT(logged_date, '%Y-%m-%d') as loggedDate, created_at as createdAt 
          FROM habit_logs 
          WHERE patient_id = ? 
          ORDER BY logged_date DESC`,
@@ -109,7 +109,7 @@ export class HabitsService {
 
       // Obtener y retornar el hábito creado
       const [habits]: any = await db.query(
-        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, logged_date as loggedDate, created_at as createdAt 
+        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, DATE_FORMAT(logged_date, '%Y-%m-%d') as loggedDate, created_at as createdAt 
          FROM habit_logs 
          WHERE id = ?`,
         [habitId],
@@ -160,7 +160,7 @@ export class HabitsService {
       );
 
       const [habits]: any = await db.query(
-        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, logged_date as loggedDate, created_at as createdAt 
+        `SELECT id, patient_id as patientId, habit_type as habitType, value, notes, DATE_FORMAT(logged_date, '%Y-%m-%d') as loggedDate, created_at as createdAt 
          FROM habit_logs 
          WHERE id = ?`,
         [habitId],

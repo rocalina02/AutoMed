@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@core/services/auth.service';
 import { LoginComponent } from './login.component';
@@ -9,21 +11,20 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let component: LoginComponent;
   let authService: jasmine.SpyObj<AuthService>;
-  let router: jasmine.SpyObj<Router>;
+  let navigateSpy: jasmine.Spy;
 
   beforeEach(async () => {
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'getRole']);
     authService.getRole.and.returnValue(signal('PACIENTE'));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
 
     await TestBed.configureTestingModule({
-      imports: [LoginComponent],
+      imports: [LoginComponent, RouterTestingModule],
       providers: [
         { provide: AuthService, useValue: authService },
-        { provide: Router, useValue: router },
       ],
     }).compileComponents();
 
+    navigateSpy = spyOn(TestBed.inject(Router), 'navigate');
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -70,7 +71,7 @@ describe('LoginComponent', () => {
     component.onSubmit();
 
     expect(authService.login).toHaveBeenCalledWith('12345678A', 'secret');
-    expect(router.navigate).toHaveBeenCalledWith(['/calendar']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/calendar']);
     expect(component.isSubmitting).toBeFalse();
   });
 
@@ -82,7 +83,7 @@ describe('LoginComponent', () => {
 
     component.onSubmit();
 
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/patients']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/admin/patients']);
     expect(component.isSubmitting).toBeFalse();
   });
 
@@ -99,9 +100,35 @@ describe('LoginComponent', () => {
 
     expect(component.errorMessage).toBe('Credenciales incorrectas');
     expect(component.isSubmitting).toBeFalse();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'Credenciales incorrectas',
+    );
+  });
+
+  it('muestra un mensaje claro si el usuario no existe o la contraseña no es correcta', () => {
+    spyOn(console, 'error');
+    authService.login.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            error: { error: 'DNI o contraseña incorrectos' },
+          }),
+      ),
+    );
+    component.dni = ' 12345678A ';
+    component.password = 'bad-secret';
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(authService.login).toHaveBeenCalledWith('12345678A', 'bad-secret');
+    expect(component.errorMessage).toBe(
+      'No existe un usuario con ese DNI o la contraseña no es correcta',
+    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'No existe un usuario con ese DNI o la contraseña no es correcta',
     );
   });
 });
